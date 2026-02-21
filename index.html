@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Echo Weaver</title>
   <style>
-    * { -webkit-tap-highlight-color: transparent; }
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     body { 
       margin: 0; 
       background: #0a0a1e; 
@@ -60,47 +60,107 @@
     @keyframes fade-out { 
       to { opacity: 0; stroke-width: 0; } 
     }
-    #controls { 
-      position: absolute; 
-      top: 15px; 
-      left: 15px; 
-      z-index: 10; 
-      background: rgba(10, 10, 30, 0.85); 
-      padding: 15px; 
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      backdrop-filter: blur(10px);
+
+    /* Floating toggle button */
+    #panel-toggle {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: rgba(10, 10, 30, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s;
+      padding: 0;
+      font-family: 'Courier New', monospace;
     }
+    #panel-toggle:hover {
+      background: rgba(30, 30, 60, 0.85);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+    #panel-toggle.open {
+      bottom: auto;
+    }
+
+    /* Bottom sheet panel */
+    #controls {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 15;
+      background: rgba(10, 10, 30, 0.8);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 14px 16px;
+      transform: translateY(100%);
+      transition: transform 0.3s ease;
+      pointer-events: none;
+    }
+    #controls.open {
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    #controls .panel-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      justify-content: center;
+    }
+
     button { 
       background: linear-gradient(135deg, #2a2a4a, #1a1a3a); 
       color: #fff; 
       border: 1px solid rgba(255, 255, 255, 0.2); 
       padding: 8px 14px; 
-      margin: 3px; 
       cursor: pointer; 
       border-radius: 6px;
       font-family: 'Courier New', monospace;
       font-size: 12px;
       transition: all 0.2s;
+      white-space: nowrap;
     }
     button:hover { 
       background: linear-gradient(135deg, #3a3a5a, #2a2a4a); 
       border-color: rgba(255, 255, 255, 0.4);
       transform: translateY(-1px);
     }
-    button:active {
-      transform: translateY(0);
+    button:active { transform: translateY(0); }
+
+    .bpm-control {
+      display: flex;
+      align-items: center;
+      gap: 4px;
     }
     input[type="number"] {
-      width: 60px;
+      width: 56px;
       background: rgba(255, 255, 255, 0.1);
       border: 1px solid rgba(255, 255, 255, 0.2);
       color: #fff;
       padding: 6px;
       border-radius: 4px;
       font-family: 'Courier New', monospace;
-      margin-left: 8px;
+      font-size: 12px;
     }
+
+    .instructions {
+      font-size: 10px;
+      opacity: 0.55;
+      text-align: center;
+      white-space: nowrap;
+    }
+
     #audio-prompt {
       position: fixed;
       top: 50%;
@@ -123,12 +183,6 @@
       color: #000;
       font-weight: bold;
     }
-    .instructions {
-      font-size: 11px;
-      opacity: 0.7;
-      margin-top: 10px;
-      max-width: 300px;
-    }
   </style>
 </head>
 <body>
@@ -136,7 +190,7 @@
   
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
   <script>
-    const { createApp, ref, reactive, onMounted, onUnmounted, computed, watch } = Vue;
+    const { createApp, ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } = Vue;
 
     createApp({
       template: `
@@ -147,24 +201,25 @@
             <button @click="enableAudio">Start</button>
           </div>
           
-          <div id="controls" v-show="audioReady">
-            <div style="margin-bottom: 8px;">
+          <button 
+            id="panel-toggle" 
+            v-show="audioReady"
+            :class="{open: panelOpen}"
+            :style="panelOpen ? {bottom: panelHeight + 8 + 'px'} : {}"
+            @click.stop="panelOpen = !panelOpen"
+          >{{ panelOpen ? '✕' : '☰' }}</button>
+
+          <div id="controls" ref="controlsEl" :class="{open: panelOpen}" v-show="audioReady">
+            <div class="panel-inner">
               <button @click="loadPreset(0)">Basic Loop</button>
               <button @click="loadPreset(1)">Echo Cascade</button>
-            </div>
-            <div style="margin-bottom: 8px;">
               <button @click="loadPreset(2)">Harmonic Swarm</button>
               <button @click="loadPreset(3)">Rhythmic Pulse</button>
-            </div>
-            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1);">
-              <label>
-                <input v-model.number="bpm" type="number" min="60" max="240" step="10" /> BPM
-              </label>
-            </div>
-            <div class="instructions">
-              💡 Tap/click to add nodes<br>
-              🔗 Drag to connect<br>
-              🗑️ Hold to delete
+              <span class="bpm-control">
+                <input v-model.number="bpm" type="number" min="60" max="240" step="10" @click.stop />
+                <span style="font-size:12px;opacity:0.7;">BPM</span>
+              </span>
+              <span class="instructions">tap:add · drag:connect · hold:delete</span>
             </div>
           </div>
           
@@ -177,7 +232,6 @@
             @touchend.prevent="onPointerEnd"
             @touchcancel.prevent="onPointerEnd"
           >
-            <!-- Connections -->
             <line 
               v-for="c in connections" 
               :key="'conn-' + c.from + '-' + c.to" 
@@ -187,19 +241,12 @@
               :y2="getNode(c.to)?.y || 0" 
               class="connection" 
             />
-            
-            <!-- Trails -->
             <line 
               v-for="(t, i) in trails" 
               :key="'trail-' + i" 
-              :x1="t.x1" 
-              :y1="t.y1" 
-              :x2="t.x2" 
-              :y2="t.y2" 
+              :x1="t.x1" :y1="t.y1" :x2="t.x2" :y2="t.y2" 
               class="trail" 
             />
-            
-            <!-- Pulses -->
             <circle 
               v-for="p in pulses" 
               :key="'pulse-' + p.id" 
@@ -207,13 +254,10 @@
               :cy="getPulsePosition(p).y" 
               class="pulse" 
             />
-            
-            <!-- Nodes -->
             <circle 
               v-for="node in nodes" 
               :key="'node-' + node.id" 
-              :cx="node.x" 
-              :cy="node.y" 
+              :cx="node.x" :cy="node.y" 
               r="22" 
               :class="['node', node.type, {glow: node.glowing}]"
               @mousedown.stop="startDrag(node, $event)"
@@ -233,46 +277,50 @@
         const dragging = ref(null);
         const longPressTimer = ref(null);
         const mainInterval = ref(null);
+        const panelOpen = ref(false);
+        const panelHeight = ref(60);
+        const controlsEl = ref(null);
         const activeOscillators = new Set();
         
-        const pulseInterval = computed(() => 60000 / bpm.value / 4); // 16th notes
+        const pulseInterval = computed(() => 60000 / bpm.value / 4);
 
-        const presets = [
+        // Viewport-relative preset positions (fractions 0-1)
+        const presetsDef = [
           { 
             name: 'Basic Loop', 
             nodes: [
-              {id:0, type:'trigger', x:150, y:200},
-              {id:1, type:'tone', x:400, y:200, freq:440}
+              {id:0, type:'trigger', px:0.25, py:0.45},
+              {id:1, type:'tone', px:0.65, py:0.45, freq:440}
             ], 
             connections: [{from:0, to:1}, {from:1, to:0}] 
           },
           { 
             name: 'Echo Cascade', 
             nodes: [
-              {id:0, type:'trigger', x:150, y:200},
-              {id:1, type:'delay', x:350, y:200},
-              {id:2, type:'tone', x:550, y:200, freq:523},
-              {id:3, type:'filter', x:350, y:350}
+              {id:0, type:'trigger', px:0.15, py:0.4},
+              {id:1, type:'delay', px:0.4, py:0.4},
+              {id:2, type:'tone', px:0.7, py:0.4, freq:523},
+              {id:3, type:'filter', px:0.4, py:0.65}
             ], 
             connections: [{from:0, to:1}, {from:1, to:2}, {from:1, to:3}, {from:3, to:1}] 
           },
           { 
             name: 'Harmonic Swarm', 
             nodes: [
-              {id:0, type:'trigger', x:150, y:250},
-              {id:1, type:'tone', x:400, y:150, freq:440},
-              {id:2, type:'tone', x:400, y:250, freq:554},
-              {id:3, type:'tone', x:400, y:350, freq:659}
+              {id:0, type:'trigger', px:0.2, py:0.45},
+              {id:1, type:'tone', px:0.6, py:0.25, freq:440},
+              {id:2, type:'tone', px:0.6, py:0.45, freq:554},
+              {id:3, type:'tone', px:0.6, py:0.65, freq:659}
             ], 
             connections: [{from:0, to:1}, {from:0, to:2}, {from:0, to:3}] 
           },
           { 
             name: 'Rhythmic Pulse', 
             nodes: [
-              {id:0, type:'trigger', x:150, y:200},
-              {id:1, type:'delay', x:300, y:300},
-              {id:2, type:'filter', x:450, y:200},
-              {id:3, type:'tone', x:600, y:300, freq:330}
+              {id:0, type:'trigger', px:0.15, py:0.4},
+              {id:1, type:'delay', px:0.38, py:0.6},
+              {id:2, type:'filter', px:0.62, py:0.35},
+              {id:3, type:'tone', px:0.82, py:0.6, freq:330}
             ], 
             connections: [{from:0, to:1}, {from:1, to:2}, {from:2, to:3}, {from:3, to:1}] 
           }
@@ -284,18 +332,20 @@
             audioCtx.value.resume().then(() => {
               audioReady.value = true;
               startMainLoop();
-            }).catch(err => {
-              console.error('AudioContext resume failed:', err);
-            });
+              nextTick(updatePanelHeight);
+            }).catch(() => {});
           } catch (err) {
-            console.error('AudioContext creation failed:', err);
-            audioReady.value = true; // Continue without audio
+            audioReady.value = true;
           }
         }
 
-        function getNode(id) {
-          return nodes.find(n => n.id === id);
+        function updatePanelHeight() {
+          if (controlsEl.value) {
+            panelHeight.value = controlsEl.value.offsetHeight;
+          }
         }
+
+        function getNode(id) { return nodes.find(n => n.id === id); }
 
         function getPulsePosition(pulse) {
           const from = getNode(pulse.from);
@@ -324,7 +374,6 @@
           const idx = nodes.findIndex(n => n.id === id);
           if (idx !== -1) {
             nodes.splice(idx, 1);
-            // Remove connections involving this node
             for (let i = connections.length - 1; i >= 0; i--) {
               if (connections[i].from === id || connections[i].to === id) {
                 connections.splice(i, 1);
@@ -380,9 +429,7 @@
               Math.hypot(n.x - pos.x, n.y - pos.y) < 50
             );
             
-            if (target) {
-              connectNodes(dragging.value, target);
-            }
+            if (target) connectNodes(dragging.value, target);
             dragging.value = null;
           }
         }
@@ -407,10 +454,7 @@
             
             const from = getNode(pulse.from);
             const to = getNode(pulse.to);
-            if (!from || !to) {
-              pulses.splice(idx, 1);
-              return;
-            }
+            if (!from || !to) { pulses.splice(idx, 1); return; }
             
             const pos = getPulsePosition(pulse);
             const prevProgress = pulse.progress - 0.025;
@@ -419,7 +463,6 @@
               y: from.y + (to.y - from.y) * prevProgress
             };
             
-            // Add trail (limit array size)
             if (trails.length < 100) {
               trails.push({ x1: prevPos.x, y1: prevPos.y, x2: pos.x, y2: pos.y });
               setTimeout(() => {
@@ -441,7 +484,6 @@
         function triggerNode(node) {
           if (!audioCtx.value || audioCtx.value.state !== 'running') return;
 
-          // Visual feedback
           node.glowing = true;
           setTimeout(() => { node.glowing = false; }, 500);
 
@@ -449,75 +491,54 @@
             if (node.type === 'tone') {
               const osc = audioCtx.value.createOscillator();
               const gain = audioCtx.value.createGain();
-              
               osc.type = 'sine';
               osc.frequency.value = node.freq || 440;
               gain.gain.value = 0.3;
-              
               osc.connect(gain);
               gain.connect(audioCtx.value.destination);
-              
               osc.start();
               gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.value.currentTime + 0.4);
               osc.stop(audioCtx.value.currentTime + 0.4);
-              
               activeOscillators.add(osc);
               setTimeout(() => activeOscillators.delete(osc), 500);
-              
             } else if (node.type === 'delay') {
-              // Delay produces a short ping and re-triggers after delay
               const osc = audioCtx.value.createOscillator();
               const gain = audioCtx.value.createGain();
-              
               osc.type = 'sine';
               osc.frequency.value = 880;
               gain.gain.value = 0.15;
-              
               osc.connect(gain);
               gain.connect(audioCtx.value.destination);
-              
               osc.start();
               gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.value.currentTime + 0.1);
               osc.stop(audioCtx.value.currentTime + 0.1);
-              
               activeOscillators.add(osc);
               setTimeout(() => activeOscillators.delete(osc), 200);
-              
               setTimeout(() => {
                 connections.filter(c => c.from === node.id).forEach(c => {
                   emitPulse(node.id, c.to);
                 });
               }, 400);
-              
             } else if (node.type === 'filter') {
-              // Filter modulates frequency
               const osc = audioCtx.value.createOscillator();
               const filter = audioCtx.value.createBiquadFilter();
               const gain = audioCtx.value.createGain();
-              
               osc.type = 'sawtooth';
               osc.frequency.value = 220;
-              
               filter.type = 'lowpass';
               filter.frequency.value = 800;
               filter.Q.value = 5;
-              
               gain.gain.value = 0.2;
-              
               osc.connect(filter);
               filter.connect(gain);
               gain.connect(audioCtx.value.destination);
-              
               osc.start();
               filter.frequency.exponentialRampToValueAtTime(2000, audioCtx.value.currentTime + 0.3);
               gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.value.currentTime + 0.3);
               osc.stop(audioCtx.value.currentTime + 0.3);
-              
               activeOscillators.add(osc);
               setTimeout(() => activeOscillators.delete(osc), 400);
-              
             } else if (node.type === 'trigger') {
-              // Trigger doesn't make sound, just emits pulses
               connections.filter(c => c.from === node.id).forEach(c => {
                 emitPulse(node.id, c.to);
               });
@@ -529,7 +550,6 @@
 
         function startMainLoop() {
           if (mainInterval.value) clearInterval(mainInterval.value);
-          
           mainInterval.value = setInterval(() => {
             nodes.filter(n => n.type === 'trigger').forEach(trigger => {
               triggerNode(trigger);
@@ -538,73 +558,60 @@
         }
 
         function loadPreset(index) {
-          if (index < 0 || index >= presets.length) return;
+          if (index < 0 || index >= presetsDef.length) return;
           
-          // Clear existing
           nodes.length = 0;
           connections.length = 0;
           pulses.length = 0;
           trails.length = 0;
           
-          // Load preset
-          const preset = presets[index];
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const preset = presetsDef[index];
           preset.nodes.forEach(n => {
-            nodes.push({ ...n, glowing: false });
+            nodes.push({ 
+              id: n.id, type: n.type, 
+              x: Math.round(n.px * w), 
+              y: Math.round(n.py * h), 
+              freq: n.freq || null, 
+              glowing: false 
+            });
           });
           preset.connections.forEach(c => {
             connections.push({ ...c });
           });
+          
+          // Auto-close panel on mobile after selecting preset
+          if (window.innerWidth < 600) panelOpen.value = false;
         }
 
-        // Watch BPM changes and restart interval
         watch(bpm, () => {
-          if (audioReady.value && mainInterval.value) {
-            startMainLoop();
-          }
+          if (audioReady.value && mainInterval.value) startMainLoop();
         });
 
+        // Update panel height when it opens or window resizes
+        watch(panelOpen, () => nextTick(updatePanelHeight));
+
+        function onResize() { updatePanelHeight(); }
+
         onMounted(() => {
-          // Load first preset by default (but don't start until audio enabled)
           loadPreset(0);
+          window.addEventListener('resize', onResize);
         });
 
         onUnmounted(() => {
-          if (mainInterval.value) {
-            clearInterval(mainInterval.value);
-          }
-          if (longPressTimer.value) {
-            clearTimeout(longPressTimer.value);
-          }
-          // Stop all active oscillators
-          activeOscillators.forEach(osc => {
-            try {
-              osc.stop();
-            } catch (e) {
-              // Already stopped
-            }
-          });
+          window.removeEventListener('resize', onResize);
+          if (mainInterval.value) clearInterval(mainInterval.value);
+          if (longPressTimer.value) clearTimeout(longPressTimer.value);
+          activeOscillators.forEach(osc => { try { osc.stop(); } catch(e) {} });
           activeOscillators.clear();
-          
-          if (audioCtx.value) {
-            audioCtx.value.close();
-          }
+          if (audioCtx.value) audioCtx.value.close();
         });
 
         return {
-          nodes,
-          connections,
-          pulses,
-          trails,
-          bpm,
-          audioReady,
-          getNode,
-          getPulsePosition,
-          enableAudio,
-          loadPreset,
-          onPointerDown,
-          onPointerMove,
-          onPointerEnd,
-          startDrag
+          nodes, connections, pulses, trails, bpm, audioReady, panelOpen, panelHeight, controlsEl,
+          getNode, getPulsePosition, enableAudio, loadPreset,
+          onPointerDown, onPointerMove, onPointerEnd, startDrag
         };
       }
     }).mount('#app');
