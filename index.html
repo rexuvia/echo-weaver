@@ -61,20 +61,19 @@
       to { opacity: 0; stroke-width: 0; } 
     }
 
-    /* Floating toggle button */
-    #panel-toggle {
-      position: absolute;
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
+    /* Corner menu button - always visible, minimal */
+    #menu-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
       z-index: 20;
       background: rgba(10, 10, 30, 0.7);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.3);
       color: #fff;
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
-      font-size: 18px;
+      font-size: 20px;
       cursor: pointer;
       backdrop-filter: blur(8px);
       display: flex;
@@ -83,83 +82,182 @@
       transition: all 0.3s;
       padding: 0;
       font-family: 'Courier New', monospace;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
     }
-    #panel-toggle:hover {
-      background: rgba(30, 30, 60, 0.85);
-      border-color: rgba(255, 255, 255, 0.5);
-    }
-    #panel-toggle.open {
-      bottom: auto;
+    #menu-btn:active {
+      transform: scale(0.95);
     }
 
-    /* Bottom sheet panel */
-    #controls {
-      position: absolute;
-      bottom: 0;
+    /* Modal overlay backdrop */
+    #modal-overlay {
+      position: fixed;
+      top: 0;
       left: 0;
       right: 0;
-      z-index: 15;
-      background: rgba(10, 10, 30, 0.8);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 14px 16px;
-      transform: translateY(100%);
-      transition: transform 0.3s ease;
-      pointer-events: none;
-    }
-    #controls.open {
-      transform: translateY(0);
-      pointer-events: auto;
-    }
-    #controls .panel-inner {
-      display: flex;
-      flex-wrap: wrap;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      z-index: 25;
+      display: none;
       align-items: center;
-      gap: 6px;
       justify-content: center;
+      animation: fade-in 0.2s;
+    }
+    #modal-overlay.open {
+      display: flex;
+    }
+    @keyframes fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* Controls modal */
+    #controls-modal {
+      background: rgba(10, 10, 30, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 340px;
+      width: 90%;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+      animation: slide-up 0.3s ease-out;
+      position: relative;
+    }
+    @keyframes slide-up {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    #controls-modal h3 {
+      margin: 0 0 16px 0;
+      font-size: 18px;
+      color: #00ffff;
+      text-align: center;
+      text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 24px;
+      cursor: pointer;
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .close-btn:hover {
+      color: #fff;
+    }
+
+    .section {
+      margin-bottom: 18px;
+    }
+    .section-title {
+      font-size: 11px;
+      opacity: 0.6;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
 
     button { 
       background: linear-gradient(135deg, #2a2a4a, #1a1a3a); 
       color: #fff; 
-      border: 1px solid rgba(255, 255, 255, 0.2); 
-      padding: 8px 14px; 
+      border: 1px solid rgba(255, 255, 255, 0.25); 
+      padding: 10px 14px; 
       cursor: pointer; 
       border-radius: 6px;
       font-family: 'Courier New', monospace;
       font-size: 12px;
       transition: all 0.2s;
       white-space: nowrap;
+      text-align: center;
     }
-    button:hover { 
+    button:active { 
       background: linear-gradient(135deg, #3a3a5a, #2a2a4a); 
-      border-color: rgba(255, 255, 255, 0.4);
-      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.5);
+      transform: scale(0.98);
     }
-    button:active { transform: translateY(0); }
 
     .bpm-control {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 10px;
+      justify-content: center;
+    }
+    .bpm-control label {
+      font-size: 12px;
+      opacity: 0.8;
     }
     input[type="number"] {
-      width: 56px;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      width: 70px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
       color: #fff;
-      padding: 6px;
-      border-radius: 4px;
+      padding: 8px;
+      border-radius: 6px;
       font-family: 'Courier New', monospace;
-      font-size: 12px;
+      font-size: 13px;
+      text-align: center;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: rgba(0, 255, 255, 0.5);
+      box-shadow: 0 0 8px rgba(0, 255, 255, 0.3);
     }
 
     .instructions {
-      font-size: 10px;
-      opacity: 0.55;
+      font-size: 11px;
+      opacity: 0.5;
       text-align: center;
-      white-space: nowrap;
+      line-height: 1.5;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      margin-top: 12px;
     }
+    .instructions div {
+      margin: 2px 0;
+    }
+
+    /* Legend icons */
+    .legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 10px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .legend-dot.tone { background: #ff00ff; box-shadow: 0 0 8px #ff00ff; }
+    .legend-dot.delay { background: #00ffff; box-shadow: 0 0 8px #00ffff; }
+    .legend-dot.filter { background: #ffff00; box-shadow: 0 0 8px #ffff00; }
+    .legend-dot.trigger { background: #00ff00; box-shadow: 0 0 8px #00ff00; }
 
     #audio-prompt {
       position: fixed;
@@ -190,39 +288,85 @@
   
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
   <script>
-    const { createApp, ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } = Vue;
+    const { createApp, ref, reactive, onMounted, onUnmounted, computed, watch } = Vue;
 
     createApp({
       template: `
         <div>
+          <!-- Audio initialization prompt -->
           <div v-if="!audioReady" id="audio-prompt">
             <h2 style="margin: 0 0 10px 0; color: #00ffff;">🎵 Echo Weaver</h2>
             <p style="margin: 0;">Click to enable audio</p>
             <button @click="enableAudio">Start</button>
           </div>
           
+          <!-- Corner menu button -->
           <button 
-            id="panel-toggle" 
+            id="menu-btn" 
             v-show="audioReady"
-            :class="{open: panelOpen}"
-            :style="panelOpen ? {bottom: panelHeight + 8 + 'px'} : {}"
-            @click.stop="panelOpen = !panelOpen"
-          >{{ panelOpen ? '✕' : '☰' }}</button>
+            @click="modalOpen = true"
+          >☰</button>
 
-          <div id="controls" ref="controlsEl" :class="{open: panelOpen}" v-show="audioReady">
-            <div class="panel-inner">
-              <button @click="loadPreset(0)">Basic Loop</button>
-              <button @click="loadPreset(1)">Echo Cascade</button>
-              <button @click="loadPreset(2)">Harmonic Swarm</button>
-              <button @click="loadPreset(3)">Rhythmic Pulse</button>
-              <span class="bpm-control">
-                <input v-model.number="bpm" type="number" min="60" max="240" step="10" @click.stop />
-                <span style="font-size:12px;opacity:0.7;">BPM</span>
-              </span>
-              <span class="instructions">tap:add · drag:connect · hold:delete</span>
+          <!-- Modal overlay -->
+          <div 
+            id="modal-overlay" 
+            :class="{open: modalOpen}"
+            @click.self="modalOpen = false"
+          >
+            <div id="controls-modal" @click.stop>
+              <button class="close-btn" @click="modalOpen = false">×</button>
+              
+              <h3>Echo Weaver</h3>
+              
+              <div class="section">
+                <div class="section-title">Presets</div>
+                <div class="preset-grid">
+                  <button @click="loadPreset(0)">Basic Loop</button>
+                  <button @click="loadPreset(1)">Echo Cascade</button>
+                  <button @click="loadPreset(2)">Harmonic Swarm</button>
+                  <button @click="loadPreset(3)">Rhythmic Pulse</button>
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="section-title">Tempo</div>
+                <div class="bpm-control">
+                  <label>BPM</label>
+                  <input v-model.number="bpm" type="number" min="60" max="240" step="10" />
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="section-title">Node Types</div>
+                <div class="legend">
+                  <div class="legend-item">
+                    <div class="legend-dot tone"></div>
+                    <span>Tone</span>
+                  </div>
+                  <div class="legend-item">
+                    <div class="legend-dot delay"></div>
+                    <span>Delay</span>
+                  </div>
+                  <div class="legend-item">
+                    <div class="legend-dot filter"></div>
+                    <span>Filter</span>
+                  </div>
+                  <div class="legend-item">
+                    <div class="legend-dot trigger"></div>
+                    <span>Trigger</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="instructions">
+                <div><strong>Tap:</strong> Add random node</div>
+                <div><strong>Drag:</strong> Move or connect nodes</div>
+                <div><strong>Hold:</strong> Delete node</div>
+              </div>
             </div>
           </div>
           
+          <!-- Main canvas -->
           <svg 
             @mousedown="onPointerDown" 
             @touchstart.prevent="onPointerDown"
@@ -277,9 +421,7 @@
         const dragging = ref(null);
         const longPressTimer = ref(null);
         const mainInterval = ref(null);
-        const panelOpen = ref(false);
-        const panelHeight = ref(60);
-        const controlsEl = ref(null);
+        const modalOpen = ref(false);
         const activeOscillators = new Set();
         
         const pulseInterval = computed(() => 60000 / bpm.value / 4);
@@ -332,16 +474,9 @@
             audioCtx.value.resume().then(() => {
               audioReady.value = true;
               startMainLoop();
-              nextTick(updatePanelHeight);
             }).catch(() => {});
           } catch (err) {
             audioReady.value = true;
-          }
-        }
-
-        function updatePanelHeight() {
-          if (controlsEl.value) {
-            panelHeight.value = controlsEl.value.offsetHeight;
           }
         }
 
@@ -581,26 +716,19 @@
             connections.push({ ...c });
           });
           
-          // Auto-close panel on mobile after selecting preset
-          if (window.innerWidth < 600) panelOpen.value = false;
+          // Auto-close modal after preset selection
+          modalOpen.value = false;
         }
 
         watch(bpm, () => {
           if (audioReady.value && mainInterval.value) startMainLoop();
         });
 
-        // Update panel height when it opens or window resizes
-        watch(panelOpen, () => nextTick(updatePanelHeight));
-
-        function onResize() { updatePanelHeight(); }
-
         onMounted(() => {
           loadPreset(0);
-          window.addEventListener('resize', onResize);
         });
 
         onUnmounted(() => {
-          window.removeEventListener('resize', onResize);
           if (mainInterval.value) clearInterval(mainInterval.value);
           if (longPressTimer.value) clearTimeout(longPressTimer.value);
           activeOscillators.forEach(osc => { try { osc.stop(); } catch(e) {} });
@@ -609,7 +737,7 @@
         });
 
         return {
-          nodes, connections, pulses, trails, bpm, audioReady, panelOpen, panelHeight, controlsEl,
+          nodes, connections, pulses, trails, bpm, audioReady, modalOpen,
           getNode, getPulsePosition, enableAudio, loadPreset,
           onPointerDown, onPointerMove, onPointerEnd, startDrag
         };
